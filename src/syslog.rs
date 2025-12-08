@@ -418,6 +418,13 @@ impl Drop for SyslogWriter {
     }
 }
 
+impl SyslogWriter {
+    /// Set the facility this writer is using.
+    pub fn set_facility(&mut self, facility: Facility) {
+        self.facility = facility;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
