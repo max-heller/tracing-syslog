@@ -2,7 +2,7 @@
 name = "syslog-tracing"
 version = "0.3.1"
 authors = ["Max Heller <max.a.heller@gmail.com>"]
-edition = "2021"
+edition = "2024"
 license = "MIT"
 repository = "https://github.com/max-heller/tracing-syslog"
 description = "syslog backend for `tracing`"
