@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-08
+
+### Changed
+
+- Updated to Rust 2024 edition and set a Minimum Supported Rust Version of 1.85
+
+### Added
+
+- `SyslogWriter::set_facility()` to configure the syslog facility for a particular event (#10)
+
 ## [0.3.1] - 2024-05-04
 
 ### Fixed
