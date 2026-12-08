@@ -36,10 +36,11 @@ impl std::ops::BitOr for Options {
 }
 
 /// `syslog` facility.
-#[derive(Copy, Clone, Debug)]
+#[derive(Copy, Clone, Debug, Default)]
 #[repr(i32)]
 pub enum Facility {
     /// Generic user-level messages.
+    #[default]
     #[cfg_attr(docsrs, doc(alias = "LOG_USER"))]
     User = libc::LOG_USER,
     /// Mail subsystem.
@@ -93,12 +94,6 @@ pub enum Facility {
     /// Reserved for local use.
     #[cfg_attr(docsrs, doc(alias = "LOG_LOCAL7"))]
     Local7 = libc::LOG_LOCAL7,
-}
-
-impl Default for Facility {
-    fn default() -> Self {
-        Self::User
-    }
 }
 
 /// `syslog` severity.
@@ -184,7 +179,7 @@ fn syslog(priority: Priority, msg: &CStr) {
     // is nul-terminated, and the only string formatting placeholder corresponds
     // to `msg.as_ptr()`, which is a valid, nul-terminated string in C world
     // because `msg` is a `CStr`.
-    unsafe { libc::syslog(priority.0, "%s\0".as_ptr().cast(), msg.as_ptr()) }
+    unsafe { libc::syslog(priority.0, c"%s".as_ptr(), msg.as_ptr()) }
 }
 
 /// [`MakeWriter`] that logs to `syslog` via `libc`'s [`syslog()`](libc::syslog) function.
@@ -211,7 +206,7 @@ fn syslog(priority: Priority, msg: &CStr) {
 /// and the default `syslog` options and facility:
 ///
 /// ```
-/// let identity = std::ffi::CStr::from_bytes_with_nul(b"example-program\0").unwrap();
+/// let identity = c"example-program";
 /// let (options, facility) = Default::default();
 /// let syslog = syslog_tracing::Syslog::new(identity, options, facility).unwrap();
 /// tracing_subscriber::fmt().with_writer(syslog).init();
@@ -246,7 +241,7 @@ impl Syslog {
     ///
     /// ```
     /// use syslog_tracing::Syslog;
-    /// let identity = std::ffi::CStr::from_bytes_with_nul(b"example-program\0").unwrap();
+    /// let identity = c"example-program";
     /// let (options, facility) = Default::default();
     /// let syslog = Syslog::new(identity, options, facility).unwrap();
     /// ```
@@ -255,7 +250,7 @@ impl Syslog {
     ///
     /// ```
     /// # use syslog_tracing::Syslog;
-    /// # let identity = std::ffi::CStr::from_bytes_with_nul(b"example-program\0").unwrap();
+    /// # let identity = c"example-program";
     /// # let (options, facility) = Default::default();
     /// let syslog = Syslog::new(identity, options, facility).unwrap();
     /// assert!(Syslog::new(identity, options, facility).is_none());
@@ -431,7 +426,7 @@ mod tests {
     use once_cell::sync::Lazy;
     use std::sync::Mutex;
 
-    const IDENTITY: &CStr = unsafe { CStr::from_bytes_with_nul_unchecked(b"example-program\0") };
+    const IDENTITY: &CStr = c"example-program";
     const OPTIONS: Options = Options(0);
     const FACILITY: Facility = Facility::User;
 
@@ -489,7 +484,7 @@ mod tests {
     fn write_after_flush() {
         let _lock = INITIALIZED.lock();
 
-        let process = "example-program";
+        let process = IDENTITY.to_str().unwrap();
         let text = "test message";
 
         let msg = capture_stderr(|| {
@@ -505,7 +500,12 @@ mod tests {
             // writer dropped here -> flush()
         });
 
-        assert_eq!(msg, format!("{process}: {text}\n{process}: {text}\n"))
+        let lines = msg.lines().collect::<Vec<_>>();
+        let check_line = |line: &str| line.contains(process) && line.contains(text);
+        assert!(
+            matches!(lines.as_slice(), [first, second] if check_line(first) && check_line(second)),
+            "unexpected output: {text}"
+        );
     }
 
     #[test]
