@@ -31,3 +31,11 @@ jobs:
       - uses: actions/checkout@v3
       - uses: dtolnay/rust-toolchain@clippy
       - run: cargo clippy --tests -- -Dclippy::all
+
+  msrv:
+    runs-on: ubuntu-latest
+    container: foresterre/cargo-msrv
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify MSRV
+        run: cargo msrv verify
