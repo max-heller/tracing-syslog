@@ -1,6 +1,6 @@
 [package]
 name = "syslog-tracing"
-version = "0.3.1"
+version = "0.4.0"
 authors = ["Max Heller <max.a.heller@gmail.com>"]
 edition = "2024"
 rust-version = "1.85"
